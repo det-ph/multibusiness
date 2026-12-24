@@ -1,6 +1,6 @@
 'use strict';
 const CACHE_PREFIX = 'my-business-hub-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
 const BASE = self.registration.scope;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg',
   './favicon.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png']

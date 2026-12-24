@@ -22,7 +22,7 @@ The installable app loads offline after a successful first online visit and keep
 
 - **Overview**: monthly content, inquiries, branch coverage, open tasks, and goals across all three businesses.
 - **Content calendar**: filter by business, branch, and status; add your posts, set their publishing status, and view them in a month grid or list.
-- **Marketing results**: log reach, engagement, leads, conversions, revenue, spend, and what worked. Compare strategies and branch results by month. Add non-post marketing activities separately.
+- **Marketing results**: log actual marketing cost, reach, engagement, inquiries, bookings/sales, attributed revenue and what worked. Compare cost per inquiry, cost per result and lead-to-booking/sale conversion rate by month, business, branch, strategy and individual activity. Enter zero for a measured zero and leave unmeasured figures blank; cost and conversion ratios use only records with both required figures. Add non-post marketing activities separately.
 - **Tasks**: business-specific lists, due dates, priorities, completion, and a separate task calendar.
 - **Goals**: measurable targets, deadlines, current progress and completion.
 - **Branches**: editable counts, statuses, and monthly posting targets.
