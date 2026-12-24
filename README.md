@@ -21,6 +21,7 @@ The installable app loads offline after a successful first online visit and keep
 ## What you can manage
 
 - **Overview**: monthly content, inquiries, branch coverage, open tasks, and goals across all three businesses.
+- **Notifications**: a quiet reminder bell for overdue, due-today, and tomorrow tasks, unpublished content and unfinished goals, across all businesses. Optional once-per-day device summaries require notification permission and can be triggered while the app is open. No closed-app scheduled push notifications are available in this local-first version.
 - **Content calendar**: filter by business, branch, and status; add your posts, set their publishing status, and view them in a month grid or list.
 - **Marketing results**: log actual marketing cost, reach, engagement, inquiries, bookings/sales, attributed revenue and what worked. Compare cost per inquiry, cost per result and lead-to-booking/sale conversion rate by month, business, branch, strategy and individual activity. Enter zero for a measured zero and leave unmeasured figures blank; cost and conversion ratios use only records with both required figures. Add non-post marketing activities separately.
 - **Tasks**: business-specific lists, due dates, priorities, completion, and a separate task calendar.

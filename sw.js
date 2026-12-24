@@ -1,6 +1,6 @@
 'use strict';
 const CACHE_PREFIX = 'my-business-hub-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v2';
+const CACHE_NAME = CACHE_PREFIX + 'v3';
 const BASE = self.registration.scope;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg',
   './favicon.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png']
@@ -50,5 +50,19 @@ self.addEventListener('fetch', event => {
         status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       });
     }
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  if (event.notification.tag !== 'business-hub-daily-reminder') return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const client = windows.find(item => item.url.startsWith(BASE));
+    if (client) {
+      client.postMessage({ type: 'open-notifications' });
+      return client.focus();
+    }
+    return self.clients.openWindow(new URL('./?notifications=1', BASE).href);
   })());
 });
