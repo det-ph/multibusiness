@@ -1,0 +1,30 @@
+# My Business Hub
+
+A simple personal business-owner workspace for **Bubli**, **Tradisyon**, and **Biz Corner**.
+
+## Getting started
+
+Open `index.html` in a modern web browser. No build step, package installation, API keys, or database is needed. To serve the app locally, run:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then visit http://localhost:8000.
+
+## What you can manage
+
+- **Overview**: monthly content, inquiries, branch coverage, open tasks, and goals across all three businesses.
+- **Content calendar**: filter by business, branch, and status; add your posts, set their publishing status, and view them in a month grid or list.
+- **Marketing results**: log reach, engagement, leads, conversions, revenue, spend, and what worked. Compare strategies and branch results by month. Add non-post marketing activities separately.
+- **Tasks**: business-specific lists, due dates, priorities, completion, and a separate task calendar.
+- **Goals**: measurable targets, deadlines, current progress and completion.
+- **Branches**: editable counts, statuses, and monthly posting targets.
+
+Starter branches: Bubli Bohol, Bubli Cavite, Tradisyon Panglao, and Biz Corner Online. Each has an editable initial target of 12 content posts per month; no actual marketing or task history is fabricated.
+
+## Data and privacy
+
+This is a local-first app; it stores records using the browser's localStorage. Data is **not sent to GitHub or any third party**, and results are entered manually. It does not automatically fetch Facebook/Instagram analytics, post content, or sync across browsers or devices. Use **Settings & backup** to export and restore your data before changing devices or clearing browser storage. Export backups regularly.
+
+A static host such as GitHub Pages can serve the app code, but the application is not an authenticated shared service. If publishing a personal workspace to a public URL, understand that the code and preconfigured labels may be visible while actual local records remain in your browser.
