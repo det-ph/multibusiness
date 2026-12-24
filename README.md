@@ -12,6 +12,12 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000.
 
+## Install on your devices
+
+Open https://det-ph.github.io/multibusiness/ and select **Install app**. On supported Chrome/Edge browsers, use the native installation prompt. On iPhone/iPad, use Safari’s Share menu → Add to Home Screen (enable Open as Web App if available); on modern Safari for Mac, choose File → Add to Dock. If installation is unavailable, bookmark the website.
+
+The installable app loads offline after a successful first online visit and keeps the same browser-local data model. Installation does not synchronize records across devices; export and restore a backup when moving to another device. The home screen icon uses the Business Hub logo.
+
 ## What you can manage
 
 - **Overview**: monthly content, inquiries, branch coverage, open tasks, and goals across all three businesses.
