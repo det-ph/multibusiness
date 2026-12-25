@@ -4,7 +4,7 @@ A simple personal business-owner workspace for **Bubli**, **Tradisyon**, and **B
 
 ## Getting started
 
-Open `index.html` in a modern web browser. No build step, package installation, API keys, or database is needed. To serve the app locally, run:
+Open `index.html` in a modern web browser. No build step or package installation is needed for the frontend. Cloud sync uses the deployed encrypted-sync backend. To serve the app locally, run:
 
 ```sh
 python3 -m http.server 8000
@@ -16,7 +16,7 @@ Then visit http://localhost:8000.
 
 Open https://det-ph.github.io/multibusiness/ and select **Install app**. On supported Chrome/Edge browsers, use the native installation prompt. On iPhone/iPad, use Safari’s Share menu → Add to Home Screen (enable Open as Web App if available); on modern Safari for Mac, choose File → Add to Dock. If installation is unavailable, bookmark the website.
 
-The installable app loads offline after a successful first online visit and keeps the same browser-local data model. Installation does not synchronize records across devices; export and restore a backup when moving to another device. The home screen icon uses the Business Hub logo.
+The installable app loads offline after a successful first online visit and keeps the same browser-local data model. Installation is separate from cloud sync. Connect both devices in **Settings & backup → Cloud sync** with the same private pairing code. Start on the device that has your existing records. The home screen icon uses the Business Hub logo.
 
 ## What you can manage
 
@@ -32,6 +32,12 @@ Starter branches: Bubli Bohol, Bubli Cavite, Tradisyon Panglao, and Biz Corner O
 
 ## Data and privacy
 
-This is a local-first app; it stores records using the browser's localStorage. Data is **not sent to GitHub or any third party**, and results are entered manually. It does not automatically fetch Facebook/Instagram analytics, post content, or sync across browsers or devices. Use **Settings & backup** to export and restore your data before changing devices or clearing browser storage. Export backups regularly.
+This is a local-first app; it stores records using browser localStorage. Cloud sync is optional. When connected, the app encrypts the full workspace using AES-GCM before sending it to a dedicated Cloudflare Worker and D1 database. The server stores encrypted snapshots and revision numbers; the pairing code and encryption key are not stored in GitHub. The pairing code is a credential: keep it private, and save it somewhere safe. The code is stored only in the paired device’s browser, and it is required to add another device.
 
-A static host such as GitHub Pages can serve the app code, but the application is not an authenticated shared service. If publishing a personal workspace to a public URL, understand that the code and preconfigured labels may be visible while actual local records remain in your browser.
+Sync runs after local edits, when the app regains focus or comes online, and about every 15 seconds while visible. When either device is offline, changes stay local. The app uses three-way merging and revision checks to preserve independent edits and deletions. If both devices change the same record differently, choose which version to keep in Settings. Device notification preferences remain local. The app does not automatically fetch social media analytics or post content.
+
+Use **Settings & backup** to export a JSON backup before clearing browser storage or disconnecting; backups are unencrypted, so keep them private. Reset/import changes also synchronize if connected. The public GitHub Pages repository contains only code and starter business labels, not business records.
+
+## Backend maintenance
+
+The dedicated Worker is `my-business-hub-sync`, backed by a D1 database of the same name. Source and schema are in `backend/`. The API has one workspace and accepts only a high-entropy pairing-derived bearer credential, hashed against the private deployed `PAIRING_VERIFIER` binding. A separate derived key encrypts and authenticates workspace contents client-side. Do not commit the pairing code, auth token, or encryption key. The D1 binding is `DB`; the Worker returns a conflict on an out-of-date revision.

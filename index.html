@@ -18,12 +18,14 @@
 @media(max-width:1200px){.metric{padding:14px 12px;gap:9px}.metric-icon{width:35px;height:35px;font-size:18px}.main{padding:24px 24px 42px}.business-card-body,.business-card-head{padding:14px}.hero{padding:24px}.metric .number{font-size:22px}}
 @media(max-width:1000px){:root{--side:200px}.sidebar{padding:23px 12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.business-grid{gap:9px}.business-card-head{align-items:flex-start}.business-name{gap:7px}.business-icon{width:34px;height:34px}.business-card-head h3{font-size:13px}.goal-grid,.branch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-art{transform:scale(.86) rotate(-4deg);transform-origin:right center}.dashboard-lower{grid-template-columns:1fr}.result-grid{grid-template-columns:1fr}.task-row .status{display:none}}
 @media(max-width:760px){:root{--side:0px}.sidebar{width:235px;transform:translateX(-100%);transition:transform .2s}.sidebar.open{transform:translateX(0)}.mobile-overlay.open{display:block;position:fixed;inset:0;background:#233b3859;z-index:19}.main{margin:0;padding:18px 15px 35px}.hamburger{display:inline-flex}.topbar{margin-bottom:15px}.topbar .day-date{display:none}.hero{padding:20px 17px;min-height:128px}.hero h1{font-size:26px}.hero p{font-size:12px;max-width:250px}.hero-art{display:none}.metrics{gap:9px;margin-bottom:22px}.metric{padding:12px 10px}.metric-icon{width:32px;height:32px;border-radius:10px;font-size:17px}.metric .number{font-size:21px}.business-grid{grid-template-columns:1fr;gap:12px}.business-card-head,.business-card-body{padding:13px 17px}.business-card-head h3{font-size:15px}.business-card-body .twocol{grid-template-columns:1fr 1fr}.goal-grid,.branch-grid{grid-template-columns:1fr}.hero h1,.page-head h1{font-size:26px}.page-head{align-items:flex-start;flex-wrap:wrap}.headrow{flex-wrap:wrap;align-items:center}.calendar-top{flex-wrap:wrap;padding:15px}.calendar-top h2{font-size:18px}.filterbar{gap:8px}.filterbar .right{margin-left:0}.panel{padding:15px}.task-section>header{padding:13px}.task-section>.task-body{padding:0 12px 10px}.task-row .priority{display:none}.task-row .item-meta{font-size:10px}.task-actions .btn{padding:8px}.form-grid{gap:10px}.modal-body,.modal-header,.modal-footer{padding:16px}.modal-backdrop{padding:10px}.quick-menu{right:0}.responsive-hide{display:none}.crumb{font-size:12px}.top-actions{gap:6px}.calendar-legend{padding:12px}.metric .detail{font-size:9px}}
+.sync-form{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:16px}.sync-form label{grid-column:1/-1;font-weight:600;font-size:13px}.sync-form input{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;color:var(--ink)}.sync-form .btn{white-space:nowrap}@media(max-width:540px){.sync-form{grid-template-columns:1fr}.sync-form .btn{width:100%}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
+<script src="./sync.js"></script>
 <script>
 'use strict';
 const BUSINESSES=[
@@ -84,7 +86,7 @@ const activeName=()=>workspace==='all'?'All businesses':biz(workspace).name;
 function validate(o){
  return o&&o.version===1&&['branches','posts','tasks','goals','campaigns'].every(k=>Array.isArray(o[k])&&o[k].every(x=>x&&typeof x==='object'&&typeof x.id==='string'&&BUSINESSES.some(b=>b.id===x.business)));
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){toast('Unable to save. Export a backup to keep your changes.');return false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));queueSync();return true}catch(e){toast('Unable to save. Export a backup to keep your changes.');return false}}
 function toast(s){const el=document.createElement('div');el.className='toast';el.textContent=s;const root=document.getElementById('toast-root');root.replaceChildren(el);setTimeout(()=>el.remove(),3000)}
 function changeScreen(s,b){if(b!==undefined)workspace=b;screen=s;postBranch='all';quickOpen=false;mobileOpen=false;render();window.scrollTo(0,0)}
 function setWorkspace(b){workspace=b;postBranch='all';quickOpen=false;render()}
@@ -164,7 +166,7 @@ function render(){
  const label=nav.find(x=>x[0]===screen)?.[2]||'Settings';
  app.innerHTML='<div class="mobile-overlay '+(mobileOpen?'open':'')+'" '+action('mobile')+'></div><aside class="sidebar '+(mobileOpen?'open':'')+'"><div class="brand"><div class="brand-mark" aria-hidden="true"><img src="./favicon.svg" width="43" height="43" alt=""></div><div><strong>My Business Hub</strong><small>Det’s workspace</small></div></div><div class="section-label">Workspace</div><nav class="nav" aria-label="Main navigation">'+nav.map(([id,s,n])=>'<button '+action('nav',['screen',id])+' class="'+(screen===id?'active':'')+'" '+(screen===id?'aria-current="page"':'')+'>'+icon(s)+html(n)+'</button>').join('')+'</nav><div class="section-label">My businesses</div><nav class="nav workspace-nav" aria-label="Business filter">'+
  '<button '+action('workspace',['business','all'])+' class="'+(workspace==='all'?'active':'')+'">'+icon('◉')+'All businesses</button>'+BUSINESSES.map(b=>'<button '+action('workspace',['business',b.id])+' class="'+(workspace===b.id?'active':'')+'" style="'+style(b.id)+'"><span class="business-dot"></span>'+html(b.name)+'</button>').join('')+'</nav><div class="sidebar-bottom"><nav class="nav"><button '+action('nav',['screen','settings'])+' class="'+(screen==='settings'?'active':'')+'">'+icon('⚙')+'Settings & backup</button></nav><div class="profile"><div class="avatar">D</div><div><strong>Det</strong><br><small>Business owner</small></div></div></div></aside><main class="main"><div class="topbar"><div class="crumb">'+button('☰','secondary icon-btn hamburger',action('mobile'),'aria-label="Open menu"')+'<span>'+html(activeName())+'</span><span>›</span><strong>'+html(label)+'</strong></div><div class="top-actions"><span class="day-date">'+new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</span>'+reminderBell()+(!standaloneApp()?button('<span class="install-symbol" aria-hidden="true">↓</span><span class="install-label">Install app</span>','secondary install-btn',action('install'),'aria-label="Install app" title="Install Business Hub"'):'')+'<div class="quick-wrapper">'+button('+ Quick add','primary',action('quick'),'aria-expanded="'+quickOpen+'"')+(quickOpen?'<div class="quick-menu">'+[['post','▦','Content'],['task','☑','Task'],['campaign','↗','Marketing activity'],['goal','◎','Goal'],['branch','◇','Branch']].map(([type,s,n])=>'<button '+action('edit',['type',type])+'>'+icon(s)+n+'</button>').join('')+'</div>':'')+'</div></div></div>'+
- (screen==='dashboard'?dashboard():screen==='content'?contentPage():screen==='marketing'?marketingPage():screen==='tasks'?tasksPage():screen==='taskcalendar'?taskCalendar():screen==='goals'?goalsPage():screen==='branches'?branchesPage():settingsPage())+'<div class="footer-note">Your workspace is saved on this device.</div></main>';
+ (screen==='dashboard'?dashboard():screen==='content'?contentPage():screen==='marketing'?marketingPage():screen==='tasks'?tasksPage():screen==='taskcalendar'?taskCalendar():screen==='goals'?goalsPage():screen==='branches'?branchesPage():settingsPage())+'<div class="footer-note" id="sync-footer">'+html(syncFooter())+'</div></main>';
 }
 function dashboard(){
  const p=inMonth(scoped(data.posts),dashboardMonth),posted=p.filter(x=>x.status==='Posted'), tasks=scoped(data.tasks).filter(x=>!isDone(x)), goals=scoped(data.goals).filter(x=>num(x.current)<num(x.target)), campaigns=inMonth(scoped(data.campaigns),dashboardMonth), records=[...posted,...campaigns];
@@ -271,7 +273,7 @@ function branchesPage(){
  }).join('');
 }
 function settingsPage(){
- return pageHead('Settings & backup','Keep control of your workspace data.')+'<section class="panel settings-card"><h2>Data storage</h2><p>This version saves your information in your browser. It does not publish your business data to GitHub, connect to social platforms, or sync between devices.</p><div class="row-item"><div class="item-main"><h3>Export a backup</h3><div class="sub">Download all businesses, branches, tasks, posts, goals and results as a JSON file.</div></div>'+button('Export','primary',action('export'))+'</div><div class="row-item"><div class="item-main"><h3>Restore from backup</h3><div class="sub">Import a previously exported file. This replaces the data on this device.</div></div><input type="file" id="import-file" accept=".json,application/json" hidden>'+button('Import','secondary',action('import'))+'</div><div class="row-item"><div class="item-main"><h3>Reset workspace</h3><div class="sub">Clear all tracked records and restore the four starter branches.</div></div>'+button('Reset','danger',action('reset'))+'</div></section>';
+ return pageHead('Settings & backup','Keep control of your workspace data.')+syncUI()+'<section class="panel settings-card"><h2>Data storage</h2><p>Your workspace stays saved in this browser and can be synced privately when cloud sync is connected. Your business records are not published to GitHub.</p><div class="row-item"><div class="item-main"><h3>Export a backup</h3><div class="sub">Download all businesses, branches, tasks, posts, goals and results as a JSON file.</div></div>'+button('Export','primary',action('export'))+'</div><div class="row-item"><div class="item-main"><h3>Restore from backup</h3><div class="sub">Import a previously exported file. This replaces the data on this device and syncs the changes if connected.</div></div><input type="file" id="import-file" accept=".json,application/json" hidden>'+button('Import','secondary',action('import'))+'</div><div class="row-item"><div class="item-main"><h3>Reset workspace</h3><div class="sub">Clear all tracked records and restore the four starter branches. Changes sync if connected.</div></div>'+button('Reset','danger',action('reset'))+'</div></section>';
 }
 const typeMap={post:'posts',task:'tasks',goal:'goals',branch:'branches',campaign:'campaigns'};
 const typeName={post:'content',task:'task',goal:'goal',branch:'branch',campaign:'marketing activity'};
@@ -379,6 +381,11 @@ document.addEventListener('click',e=>{
  if(!el){if(quickOpen&&!e.target.closest('.quick-wrapper')){quickOpen=false;render()}return}
  const a=el.dataset;
  switch(a.action){
+ case 'syncCopy':syncCopy();break;
+ case 'syncNow':syncNow();break;
+ case 'syncDisconnect':syncDisconnect();break;
+ case 'syncPreferLocal':syncNow('local');break;
+ case 'syncPreferCloud':syncNow('cloud');break;
  case 'nav':changeScreen(a.screen,a.business??undefined);break;
  case 'workspace':setWorkspace(a.business);break;
  case 'mobile':mobileOpen=!mobileOpen;render();break;
@@ -399,7 +406,7 @@ document.addEventListener('click',e=>{
  case 'branchContent':{const br=branch(a.id);if(br){workspace=br.business;screen='content';postBranch=br.id;calendarMonth=new Date(dashboardMonth);postStatus='all';render();window.scrollTo(0,0)}break}
  case 'export':{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='business-hub-backup-'+today()+'.json';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exported');break}
  case 'import':document.getElementById('import-file')?.click();break;
- case 'reset':if(confirm('Clear all workspace records and restore the starter branches? Export a backup first if needed.')){data=fresh();const ok=save();render();if(ok)toast('Workspace reset')}break;
+ case 'reset':if(confirm('Clear all workspace records and restore the starter branches? If cloud sync is connected, this also clears the synced records. Export a backup first if needed.')){data=fresh();const ok=save();render();if(ok)toast('Workspace reset')}break;
  }
 });
 document.addEventListener('change',async e=>{
@@ -426,6 +433,7 @@ if('serviceWorker' in navigator){
  if(document.readyState==='complete')register();else window.addEventListener('load',register,{once:true});
  navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='open-notifications')openNotifications()});
 }
+syncInit();
 render();
 try{if(new URLSearchParams(window.location.search).get('notifications')==='1'){openNotifications();window.history.replaceState(null,'',window.location.pathname)}}catch(_){}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshBell();sendDeviceReminder()}});
