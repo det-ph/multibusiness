@@ -18,6 +18,7 @@
 @media(max-width:1200px){.metric{padding:14px 12px;gap:9px}.metric-icon{width:35px;height:35px;font-size:18px}.main{padding:24px 24px 42px}.business-card-body,.business-card-head{padding:14px}.hero{padding:24px}.metric .number{font-size:22px}}
 @media(max-width:1000px){:root{--side:200px}.sidebar{padding:23px 12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.business-grid{gap:9px}.business-card-head{align-items:flex-start}.business-name{gap:7px}.business-icon{width:34px;height:34px}.business-card-head h3{font-size:13px}.goal-grid,.branch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-art{transform:scale(.86) rotate(-4deg);transform-origin:right center}.dashboard-lower{grid-template-columns:1fr}.result-grid{grid-template-columns:1fr}.task-row .status{display:none}}
 @media(max-width:760px){:root{--side:0px}.sidebar{width:235px;transform:translateX(-100%);transition:transform .2s}.sidebar.open{transform:translateX(0)}.mobile-overlay.open{display:block;position:fixed;inset:0;background:#233b3859;z-index:19}.main{margin:0;padding:18px 15px 35px}.hamburger{display:inline-flex}.topbar{margin-bottom:15px}.topbar .day-date{display:none}.hero{padding:20px 17px;min-height:128px}.hero h1{font-size:26px}.hero p{font-size:12px;max-width:250px}.hero-art{display:none}.metrics{gap:9px;margin-bottom:22px}.metric{padding:12px 10px}.metric-icon{width:32px;height:32px;border-radius:10px;font-size:17px}.metric .number{font-size:21px}.business-grid{grid-template-columns:1fr;gap:12px}.business-card-head,.business-card-body{padding:13px 17px}.business-card-head h3{font-size:15px}.business-card-body .twocol{grid-template-columns:1fr 1fr}.goal-grid,.branch-grid{grid-template-columns:1fr}.hero h1,.page-head h1{font-size:26px}.page-head{align-items:flex-start;flex-wrap:wrap}.headrow{flex-wrap:wrap;align-items:center}.calendar-top{flex-wrap:wrap;padding:15px}.calendar-top h2{font-size:18px}.filterbar{gap:8px}.filterbar .right{margin-left:0}.panel{padding:15px}.task-section>header{padding:13px}.task-section>.task-body{padding:0 12px 10px}.task-row .priority{display:none}.task-row .item-meta{font-size:10px}.task-actions .btn{padding:8px}.form-grid{gap:10px}.modal-body,.modal-header,.modal-footer{padding:16px}.modal-backdrop{padding:10px}.quick-menu{right:0}.responsive-hide{display:none}.crumb{font-size:12px}.top-actions{gap:6px}.calendar-legend{padding:12px}.metric .detail{font-size:9px}}
+.difficulty-tag{display:inline-flex;align-items:center;padding:3px 8px;border-radius:99px;font-size:10px;font-weight:700;line-height:1.25;white-space:nowrap}.difficulty-tag.easy{background:#e2f4ed;color:#286f67}.difficulty-tag.difficult{background:#f9e5ea;color:#93485b}
 .sync-form{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:16px}.sync-form label{grid-column:1/-1;font-weight:600;font-size:13px}.sync-form input{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;color:var(--ink)}.sync-form .btn{white-space:nowrap}@media(max-width:540px){.sync-form{grid-template-columns:1fr}.sync-form .btn{width:100%}}
 </style>
 </head>
@@ -44,7 +45,7 @@ const fresh=()=>({version:1,branches:DEFAULT_BRANCHES.map(x=>({...x})),posts:[],
 let data;
 try {const raw=JSON.parse(localStorage.getItem(KEY));data=raw && validate(raw)?raw:fresh()}catch(e){data=fresh()}
 let screen='dashboard',workspace='all',calendarMonth=monthStart(new Date()),taskMonth=monthStart(new Date()),reportMonth=monthStart(new Date()),dashboardMonth=monthStart(new Date());
-let postBranch='all',postStatus='all',postMode='calendar',taskStatus='open',taskSearch='',mobileOpen=false,quickOpen=false,modal=null;
+let postBranch='all',postStatus='all',postMode='calendar',taskStatus='open',taskDifficulty='all',taskSearch='',mobileOpen=false,quickOpen=false,modal=null;
 const app=document.getElementById('app'),modalRoot=document.getElementById('modal-root');
 let installEvent=null,installedThisSession=false;
 const REMINDER_KEY='my-business-hub-reminders-v1';
@@ -79,6 +80,11 @@ const isDone=t=>t.status==='Done';
 const statuses=['Idea','Draft','Scheduled','Posted'];
 const taskStatuses=['To do','In progress','Done'];
 const priority=['Low','Medium','High'];
+const difficulties=['Easy','Difficult'];
+const difficultyValue=t=>difficulties.includes(t.difficulty)?t.difficulty:'';
+const difficultyTag=t=>difficultyValue(t)?'<span class="difficulty-tag '+difficultyValue(t).toLowerCase()+'">'+difficultyValue(t)+'</span>':'';
+const matchesTaskDifficulty=t=>taskDifficulty==='all'||difficultyValue(t)===taskDifficulty;
+const difficultyFilter=()=>selectFilter('Difficulty',[['all','All difficulties'],...difficulties,['','Not set']],taskDifficulty,'taskDifficulty');
 const channels=['Facebook','Instagram','TikTok','Website','Email','Google Business','Other'];
 const metricKeys=[['spend','Marketing cost / ad spend (₱)'],['reach','Reach / views'],['engagement','Engagement'],['inquiries','Inquiries / leads'],['conversions','Bookings / sales count'],['revenue','Attributed revenue (₱)']];
 const metricValues=()=>Object.fromEntries(metricKeys.map(([x])=>[x,'']));
@@ -207,22 +213,22 @@ function calendar(items,m,type,kind){
  for(let i=0;i<cells;i++){
  const dt=new Date(m.getFullYear(),m.getMonth(),i-start+1,12),d=iso(dt),other=dt.getMonth()!==m.getMonth(),dayItems=items.filter(x=>x.date===d);
  days+='<div class="day '+(other?'other ':'')+(d===today()?'today':'')+'" '+action('date',['type',type],['date',d])+'><div class="day-number"><span class="day-num">'+dt.getDate()+'</span><button class="day-plus" '+action('edit',['type',type],['date',d])+' aria-label="Add '+html(type)+' on '+d+'">+</button></div>'+
- dayItems.map(x=>'<button class="calendar-event '+(x.status==='Posted'?'posted':x.status==='Done'?'completed':'')+'" style="'+style(x.business)+'" '+action('edit',['type',type],['id',x.id])+' title="'+html(x.title+' · '+(type==='post'?(ben(x.branch)||biz(x.business).name)+' · ':'')+x.status)+'"><span class="event-status">'+(x.status==='Posted'||x.status==='Done'?'✓':x.status==='Scheduled'||x.status==='In progress'?'◷':'•')+'</span><span class="event-label"><span class="event-title">'+html(x.title)+'</span>'+(type==='post'?'<span class="event-meta">'+html(ben(x.branch)||biz(x.business).name)+'</span>':'')+'</span></button>').join('')+'</div>';
+ dayItems.map(x=>'<button class="calendar-event '+(x.status==='Posted'?'posted':x.status==='Done'?'completed':'')+'" style="'+style(x.business)+'" '+action('edit',['type',type],['id',x.id])+' title="'+html(x.title+' · '+(type==='post'?(ben(x.branch)||biz(x.business).name)+' · ':'')+x.status+(type==='task'&&difficultyValue(x)?' · '+difficultyValue(x):''))+'"><span class="event-status">'+(x.status==='Posted'||x.status==='Done'?'✓':x.status==='Scheduled'||x.status==='In progress'?'◷':'•')+'</span><span class="event-label"><span class="event-title">'+html(x.title)+'</span>'+(type==='post'?'<span class="event-meta">'+html(ben(x.branch)||biz(x.business).name)+'</span>':difficultyValue(x)?'<span class="event-meta">'+difficultyValue(x)+'</span>':'')+'</span></button>').join('')+'</div>';
  }
  return '<div class="calendar-shell"><div class="calendar-top"><h2>'+monthLabel(m)+'</h2><div class="actions">'+button('Today','secondary',action('today',['kind',kind]))+button('‹','secondary icon-btn',action('month',['kind',kind],['delta',-1]),'aria-label="Previous month"')+button('›','secondary icon-btn',action('month',['kind',kind],['delta',1]),'aria-label="Next month"')+'</div></div><div class="calendar-scroll"><div class="calendar">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<div class="weekday">'+x+'</div>').join('')+days+'</div></div><div class="calendar-legend">'+BUSINESSES.map(b=>'<span class="legend-item" style="'+style(b.id)+'"><span class="business-dot"></span>'+b.name+'</span>').join('')+'<span class="legend-item">✓ '+(type==='post'?'Posted':'Done')+'</span><span class="legend-item">◷ '+(type==='post'?'Scheduled':'In progress')+'</span></div></div>';
 }
 function taskRow(t,compact=false){
- return '<div class="row-item task-row '+(isDone(t)?'done':'')+'"><button class="check '+(isDone(t)?'checked':'')+'" '+action('toggleTask',['id',t.id])+' aria-label="'+(isDone(t)?'Reopen ':'Complete ')+html(t.title)+'" aria-pressed="'+isDone(t)+'">'+(isDone(t)?'✓':'')+'</button><div class="item-main"><div class="item-title">'+html(t.title)+'</div><div class="item-meta">'+(compact?badge(t.business):'')+(t.branch?'<span>'+html(ben(t.branch))+' · </span>':'')+'<span class="'+(t.date&&t.date<today()&&!isDone(t)?'overdue':'')+'">'+(t.date&&t.date<today()&&!isDone(t)?'Overdue · ':'')+formatDate(t.date)+'</span>'+(t.notes&&!compact?'<span>· '+html(t.notes.slice(0,80))+'</span>':'')+'</div></div>'+(!compact?'<span class="priority '+html(t.priority)+'">'+html(t.priority||'Medium')+'</span><span class="status">'+statusPill(t.status)+'</span>':'')+'<div class="task-actions"><button class="linkbtn" '+action('edit',['type','task'],['id',t.id])+'>Edit</button></div></div>';
+ return '<div class="row-item task-row '+(isDone(t)?'done':'')+'"><button class="check '+(isDone(t)?'checked':'')+'" '+action('toggleTask',['id',t.id])+' aria-label="'+(isDone(t)?'Reopen ':'Complete ')+html(t.title)+'" aria-pressed="'+isDone(t)+'">'+(isDone(t)?'✓':'')+'</button><div class="item-main"><div class="item-title">'+html(t.title)+'</div><div class="item-meta">'+(compact?badge(t.business):'')+(t.branch?'<span>'+html(ben(t.branch))+' · </span>':'')+'<span class="'+(t.date&&t.date<today()&&!isDone(t)?'overdue':'')+'">'+(t.date&&t.date<today()&&!isDone(t)?'Overdue · ':'')+formatDate(t.date)+'</span>'+difficultyTag(t)+(t.notes&&!compact?'<span>· '+html(t.notes.slice(0,80))+'</span>':'')+'</div></div>'+(!compact?'<span class="priority '+html(t.priority)+'">'+html(t.priority||'Medium')+'</span><span class="status">'+statusPill(t.status)+'</span>':'')+'<div class="task-actions"><button class="linkbtn" '+action('edit',['type','task'],['id',t.id])+'>Edit</button></div></div>';
 }
 function tasksPage(){
- let tasks=scoped(data.tasks).filter(t=>taskStatus==='all'||(taskStatus==='open'?!isDone(t):isDone(t)));
+ let tasks=scoped(data.tasks).filter(t=>(taskStatus==='all'||(taskStatus==='open'?!isDone(t):isDone(t)))&&matchesTaskDifficulty(t));
  if(taskSearch.trim())tasks=tasks.filter(x=>(x.title+' '+x.notes).toLowerCase().includes(taskSearch.toLowerCase()));
  const groups=workspace==='all'?BUSINESSES:BUSINESSES.filter(b=>b.id===workspace);
- return pageHead('Task manager','Keep responsibilities organized by business.','Add task',action('edit',['type','task']))+'<div class="filterbar">'+businessTabs()+selectFilter('Show',[['open','Open tasks'],['done','Completed'],['all','All tasks']],taskStatus,'taskStatus')+'<div class="search"><input type="search" placeholder="Search tasks" aria-label="Search tasks" value="'+html(taskSearch)+'" data-filter="taskSearch"></div></div><div class="section-stack">'+groups.map(b=>{
+ return pageHead('Task manager','Keep responsibilities organized by business.','Add task',action('edit',['type','task']))+'<div class="filterbar">'+businessTabs()+selectFilter('Show',[['open','Open tasks'],['done','Completed'],['all','All tasks']],taskStatus,'taskStatus')+difficultyFilter()+'<div class="search"><input type="search" placeholder="Search tasks" aria-label="Search tasks" value="'+html(taskSearch)+'" data-filter="taskSearch"></div></div><div class="section-stack">'+groups.map(b=>{
  let bt=tasks.filter(t=>t.business===b.id).sort((a,b)=>Number(isDone(a))-Number(isDone(b))||(a.date||'9999').localeCompare(b.date||'9999'));return '<section class="task-section" style="'+style(b.id)+'"><header><div class="business-name"><span class="business-icon">'+html(b.symbol)+'</span><div><h3>'+html(b.name)+'</h3><small>'+bt.length+' '+(bt.length===1?'task':'tasks')+'</small></div></div>'+button('+ Task','secondary',action('edit',['type','task'],['business',b.id]))+'</header><div class="task-body">'+(bt.length?bt.map(t=>taskRow(t)).join(''):'<div style="padding-top:12px">'+empty('☑','No matching tasks','Add a task or try another filter.','', '')+'</div>')+'</div></section>';
  }).join('')+'</div>';
 }
-function taskCalendar(){return pageHead('Task calendar','See deadlines from all your businesses together or separately.','Add task',action('edit',['type','task']))+'<div class="filterbar">'+businessTabs()+selectFilter('Show',[['open','Open tasks'],['done','Completed'],['all','All tasks']],taskStatus,'taskStatus')+'</div>'+calendar(scoped(data.tasks).filter(t=>taskStatus==='all'||(taskStatus==='open'?!isDone(t):isDone(t))),taskMonth,'task','taskcalendar')}
+function taskCalendar(){return pageHead('Task calendar','See deadlines from all your businesses together or separately.','Add task',action('edit',['type','task']))+'<div class="filterbar">'+businessTabs()+selectFilter('Show',[['open','Open tasks'],['done','Completed'],['all','All tasks']],taskStatus,'taskStatus')+difficultyFilter()+'</div>'+calendar(scoped(data.tasks).filter(t=>(taskStatus==='all'||(taskStatus==='open'?!isDone(t):isDone(t)))&&matchesTaskDifficulty(t)),taskMonth,'task','taskcalendar')}
 function insights(){
  const posts=inMonth(scoped(data.posts),reportMonth).filter(x=>x.status==='Posted').map(p=>({...p,kind:'post'}));
  const campaigns=inMonth(scoped(data.campaigns),reportMonth).map(c=>({...c,kind:'campaign'}));
@@ -283,7 +289,7 @@ function initialItem(type,attrs){
  const base={id:uid(),business};
  if(type==='branch')return {...base,name:'',active:true,target:12};
  if(type==='goal')return {...base,title:'',current:0,target:1,unit:'',date:'',notes:''};
- if(type==='task')return {...base,title:'',branch:'',date:attrs.date||today(),status:'To do',priority:'Medium',notes:''};
+ if(type==='task')return {...base,title:'',branch:'',date:attrs.date||today(),status:'To do',priority:'Medium',difficulty:'',notes:''};
  if(type==='campaign')return {...base,title:'',branch:attrs.branch||'',date:attrs.date||today(),platform:'Facebook',strategy:'',notes:'',outcome:'',...metricValues()};
  return {...base,title:'',branch:attrs.branch||(postBranch!=='all'&&branch(postBranch)?.business===business?postBranch:brs[0]?.id||''),date:attrs.date||today(),platform:'Facebook',status:'Idea',strategy:'',notes:'',outcome:'',...metricValues()};
 }
@@ -343,7 +349,7 @@ function renderModal(){
  metricKeys.map(([n,l])=>field(n,l,item[n],{type:'number',min:0,step:n==='revenue'||n==='spend'?'0.01':'1',placeholder:'0'})).join('')+
  field('outcome','Outcome or learning',item.outcome,{type:'textarea',full:true,placeholder:'What worked? What should we try next?'});
  }else if(type==='task'){
- fields+=field('date','Due date (optional)',item.date,{type:'date'})+field('priority','Priority',item.priority,{options:priority})+field('status','Status',item.status,{options:taskStatuses})+field('notes','Notes',item.notes,{type:'textarea',full:true,placeholder:'Anything you need to remember'});
+ fields+=field('date','Due date (optional)',item.date,{type:'date'})+field('priority','Priority',item.priority,{options:priority})+field('difficulty','Difficulty',difficultyValue(item),{options:[['','Not set'],...difficulties]})+field('status','Status',item.status,{options:taskStatuses})+field('notes','Notes',item.notes,{type:'textarea',full:true,placeholder:'Anything you need to remember'});
  }else{
  fields+=field('current','Current progress',item.current,{type:'number',min:0,step:'any',required:true})+field('target','Target',item.target,{type:'number',min:0.000001,step:'any',required:true})+field('unit','Unit',item.unit,{full:true,required:true,placeholder:'e.g. bookings, posts, ₱, customers'})+field('notes','Notes (optional)',item.notes,{type:'textarea',full:true,placeholder:'Why this goal matters or steps to reach it'});
  }
@@ -362,6 +368,7 @@ function submitForm(e){
  else if(type==='post'||type==='campaign'){metricKeys.forEach(([k])=>incoming[k]=incoming[k]===''?'':num(incoming[k]));incoming.strategy=incoming.strategy.trim()}
  if(incoming.branch&&branch(incoming.branch)?.business!==incoming.business){formError('Please select a branch from the chosen business.');return}
  const newItem={...item,...incoming};
+ if(type==='task'&&!difficultyValue(newItem))delete newItem.difficulty;
  const arr=data[typeMap[type]],index=arr.findIndex(x=>x.id===newItem.id);if(index>=0)arr[index]=newItem;else arr.push(newItem);
  const ok=save();modal=null;renderModal();render();if(ok)toast((existing?'Updated ':'Added ')+typeName[type]);
 }
@@ -421,6 +428,7 @@ document.addEventListener('change',async e=>{
  if(t.dataset.filter==='postBranch'){postBranch=t.value;render()}
  if(t.dataset.filter==='postStatus'){postStatus=t.value;render()}
  if(t.dataset.filter==='taskStatus'){taskStatus=t.value;render()}
+ if(t.dataset.filter==='taskDifficulty'){taskDifficulty=t.value;render()}
 });
 document.addEventListener('input',e=>{if(e.target.dataset.filter==='taskSearch'){const v=e.target.value,pos=e.target.selectionStart;taskSearch=v;render();const f=document.querySelector('[data-filter="taskSearch"]');f?.focus();try{f?.setSelectionRange(pos,pos)}catch(err){}}});
 document.addEventListener('submit',e=>{if(e.target.id==='edit-form')submitForm(e)});
